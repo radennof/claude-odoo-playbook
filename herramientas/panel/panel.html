@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rentas y cobros</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#fffdf9; --ink:#1d2430; --mut:#5a6270; --line:#e1dcd1;
+  --azul:#1f4e79; --ocre:#b7791f; --rojo:#b23a2e; --verde:#2f7d4f; --gris:#6b7280;
+  --fact:#7392b0; --t1:#7392b0; --t2:#4f7499; --t3:#2c5378; --t4:#163a5c;
+  --ok-bg:#e6f2ea; --warn-bg:#fbf0dc; --bad-bg:#f8e4e1;
+  --r:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px;margin:8px 0 16px}
+h1{font:600 22px/1.2 Georgia,"Times New Roman",serif;margin:0}
+.fecha{color:var(--mut);font-size:14px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.full{grid-column:1/-1}}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+h2{font:600 17px/1.25 Georgia,"Times New Roman",serif;margin:0}
+select{min-height:40px;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid #8a8f98;border-radius:8px;padding:0 8px}
+select:focus-visible,a:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.resp{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.resp .txt{flex:1;min-width:240px}
+.frase{font:600 26px/1.25 Georgia,serif;margin:0 0 8px}
+.estado{display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:14px;border-radius:999px;padding:4px 12px}
+.estado.ok{background:var(--ok-bg);color:#1d5a37}.estado.warn{background:var(--warn-bg);color:#7a4d0a}.estado.bad{background:var(--bad-bg);color:#8a2b21}
+.big{font:700 56px/1 Georgia,serif}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px system-ui,sans-serif;fill:var(--mut)}
+svg .v{fill:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}
+.bar{display:inline-block;height:8px;background:var(--rojo);border-radius:2px;vertical-align:middle}
+.alertas{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.alertas li{font-size:14px;padding:6px 10px;border-radius:8px;display:flex;gap:8px}
+.alertas .warn{background:var(--warn-bg);color:#7a4d0a}.alertas .bad{background:var(--bad-bg);color:#8a2b21}
+.vacio{color:var(--mut);padding:24px 0;text-align:center}
+ul.lista{margin:0;padding:0;list-style:none}ul.lista li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ej{margin:0 0 8px;padding:6px 10px;border-left:3px solid var(--ocre);background:var(--warn-bg);color:#7a4d0a;font-size:14px;font-weight:600}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff;font-size:12px}main{max-width:none;padding:0}.ej,select{display:none}
+  .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.full{grid-column:1/-1}
+  section{padding:8px 10px;break-inside:avoid}.top{margin-bottom:4px}.frase{font-size:18px}.big{font-size:40px}
+  table{font-size:12px}td{padding:3px 6px}th{padding:3px 6px}ul.lista li{padding:3px 0}.alertas{margin-top:6px;gap:3px}.alertas li{padding:3px 8px;font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:width .18s}}
+</style>
+</head>
+<body>
+<main>
+<p class="ej" id="ejemplo">EJEMPLO con datos inventados: sustituir por los datos reales. Quitar esta línea en la versión final.</p>
+<header><h1>Rentas y cobros</h1><span class="fecha" id="fecha"></span></header>
+<div class="grid" id="grid"></div>
+</main>
+
+<!-- ÚNICO SITIO DONDE CAMBIAR DATOS: este bloque JSON (ver docs/panel.md §3). Datos INVENTADOS. -->
+<script id="datos" type="application/json">
+{
+  "moneda": "€",
+  "actualizado": "2026-11-30",
+  "periodo_actual": "2026-11",
+  "umbral_cobro": 0.95,
+  "meses": [
+    {"mes":"2025-12","facturado":41200,"cobrado":40100},
+    {"mes":"2026-01","facturado":41200,"cobrado":39800},
+    {"mes":"2026-02","facturado":41900,"cobrado":41500},
+    {"mes":"2026-03","facturado":42300,"cobrado":41000},
+    {"mes":"2026-04","facturado":42300,"cobrado":40200},
+    {"mes":"2026-05","facturado":43100,"cobrado":42600},
+    {"mes":"2026-06","facturado":43100,"cobrado":41900},
+    {"mes":"2026-07","facturado":43600,"cobrado":41100},
+    {"mes":"2026-08","facturado":43600,"cobrado":40500},
+    {"mes":"2026-09","facturado":44200,"cobrado":42800},
+    {"mes":"2026-10","facturado":44200,"cobrado":41700},
+    {"mes":"2026-11","facturado":44800,"cobrado":42100}
+  ],
+  "antiguedad": [
+    {"tramo":"0-30","importe":9800},
+    {"tramo":"31-60","importe":5200},
+    {"tramo":"61-90","importe":2900},
+    {"tramo":"90+","importe":4100}
+  ],
+  "deudores": [
+    {"nombre":"Inquilino 07","importe":4800,"dias":96},
+    {"nombre":"Inquilino 14","importe":3900,"dias":72},
+    {"nombre":"Inquilino 03","importe":3150,"dias":41},
+    {"nombre":"Inquilino 21","importe":2600,"dias":18},
+    {"nombre":"Inquilino 09","importe":2100,"dias":12}
+  ],
+  "inmuebles": [
+    {"nombre":"Edificio A","renta_m2":14.8,"ocupacion":0.97},
+    {"nombre":"Edificio B","renta_m2":12.1,"ocupacion":0.88},
+    {"nombre":"Local C","renta_m2":18.4,"ocupacion":1.0},
+    {"nombre":"Oficinas D","renta_m2":11.2,"ocupacion":0.79},
+    {"nombre":"Casa E","renta_m2":9.6,"ocupacion":1.0}
+  ],
+  "vencimientos": [
+    {"mes":"2026-12","contratos":1,"renta":1800},
+    {"mes":"2027-01","contratos":0,"renta":0},
+    {"mes":"2027-02","contratos":2,"renta":3400},
+    {"mes":"2027-03","contratos":1,"renta":950},
+    {"mes":"2027-04","contratos":0,"renta":0},
+    {"mes":"2027-05","contratos":3,"renta":5200},
+    {"mes":"2027-06","contratos":1,"renta":1200},
+    {"mes":"2027-07","contratos":0,"renta":0},
+    {"mes":"2027-08","contratos":2,"renta":2700},
+    {"mes":"2027-09","contratos":1,"renta":2100},
+    {"mes":"2027-10","contratos":0,"renta":0},
+    {"mes":"2027-11","contratos":2,"renta":3300}
+  ]
+}
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var D = JSON.parse(document.getElementById("datos").textContent);
+  var M = D.moneda || "€";
+  var MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  var C = {azul:"#1f4e79",ocre:"#b7791f",rojo:"#b23a2e",verde:"#2f7d4f",gris:"#6b7280",t:["#7392b0","#4f7499","#2c5378","#163a5c"], tTxt:["#1d2430","#fff","#fff","#fff"], fact:"#7392b0", card:"#fffdf9", ocreG:"#8a5a12", pista:"#e1dcd1", borde:"#8a8f98"};
+
+  function fmt(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ") + " " + M; }
+  function pct(x){ return Math.round(x*100) + " %"; }
+  function mes(s){ var p=s.split("-"); return MESES[+p[1]-1]+" "+p[0].slice(2); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function sum(a,f){ return a.reduce(function(s,x){return s+f(x);},0); }
+  function vacio(t){ return '<p class="vacio">'+t+'</p>'; }
+
+  // ---------- persistencia de la elección (opcional) ----------
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem("panel_opciones")||"{}"); } catch(e){}
+  function guardar(){ try{ localStorage.setItem("panel_opciones", JSON.stringify(store)); }catch(e){} }
+
+  // ---------- primitivas SVG ----------
+  var W=560;  // se recalcula con el ancho real del bloque: 1 unidad del SVG = 1 px, y el texto de 12 px se ve a 12 px
+  function paso(bw, ancho){ return Math.max(1, Math.ceil(ancho/bw)); }
+  function svg(h, inner, label){ return '<svg viewBox="0 0 '+W+' '+h+'" role="img" aria-label="'+esc(label)+'">'+inner+'</svg>'; }
+
+  function barrasAgrupadas(rows, h){
+    var H=h||230, pl=44, pb=24, pt=10, n=rows.length, max=Math.max.apply(null,rows.map(function(r){return Math.max(r.a,r.b);}));
+    var bw=(W-pl)/n, g="";
+    for(var t=0;t<=4;t++){ var y=pt+(H-pt-pb)*(1-t/4); g+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#e1dcd1"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+Math.round(max*t/4/1000)+' k</text>'; }
+    rows.forEach(function(r,i){
+      var x=pl+i*bw, ha=(H-pt-pb)*r.a/max, hb=(H-pt-pb)*r.b/max, w=bw*0.34;
+      g+='<rect x="'+(x+bw*0.12)+'" y="'+(H-pb-ha)+'" width="'+w+'" height="'+ha+'" fill="'+C.fact+'"/>';
+      g+='<rect x="'+(x+bw*0.12+w+2)+'" y="'+(H-pb-hb)+'" width="'+w+'" height="'+hb+'" fill="'+C.azul+'"/>';
+      if(i%paso(bw,46)===0) g+='<text x="'+(x+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+r.l+'</text>';
+    });
+    return svg(H,g,"Facturado y cobrado por mes")+'<div class="leyenda"><span><i style="background:'+C.fact+'"></i>Facturado</span><span><i style="background:'+C.azul+'"></i>Cobrado</span></div>';
+  }
+  function lineas(rows){
+    var H=236, pl=44, pb=30, pt=14, n=rows.length, max=Math.max.apply(null,rows.map(function(r){return Math.max(r.a,r.b);})), min=Math.min.apply(null,rows.map(function(r){return Math.min(r.a,r.b);}));
+    min=Math.floor(min*0.9/1000)*1000;
+    function X(i){return pl+(W-pl-10)*i/(n-1);} function Y(v){return pt+(H-pt-pb)*(1-(v-min)/(max-min));}
+    var g="";
+    for(var t=0;t<=4;t++){ var v=min+(max-min)*t/4, y=Y(v); g+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#e1dcd1"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+Math.round(v/1000)+' k</text>'; }
+    function path(k,c,dash){ return '<polyline fill="none" stroke="'+c+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4"':'')+' points="'+rows.map(function(r,i){return X(i)+","+Y(r[k]);}).join(" ")+'"/>'; }
+    g+=path("a","#6b7280",true)+path("b",C.azul,false);
+    var ps=paso((W-pl)/n,46); rows.forEach(function(r,i){ if(i%ps===0) g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+r.l+'</text>'; });
+    var l=rows[n-1]; g+='<text class="v" x="'+(X(n-1)-4)+'" y="'+(Y(l.b)+16)+'" text-anchor="end">Cobrado</text><text x="'+(X(n-1)-4)+'" y="'+(Y(l.a)-6)+'" text-anchor="end">Facturado</text>';
+    return svg(H,g,"Evolución de facturado y cobrado");
+  }
+  function barrasDif(rows){
+    var H=230, pl=44, pb=24, pt=10, n=rows.length, max=Math.max.apply(null,rows.map(function(r){return r.a-r.b;})), g="", bw=(W-pl)/n;
+    for(var t=0;t<=4;t++){ var y=pt+(H-pt-pb)*(1-t/4); g+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#e1dcd1"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+(max*t/4/1000).toFixed(0)+' k</text>'; }
+    rows.forEach(function(r,i){ var d=r.a-r.b, h=(H-pt-pb)*d/max, x=pl+i*bw;
+      g+='<rect x="'+(x+bw*0.2)+'" y="'+(H-pb-h)+'" width="'+bw*0.6+'" height="'+h+'" fill="'+C.rojo+'"/>'+(i%paso(bw,46)===0?'<text x="'+(x+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+r.l+'</text>':''); });
+    return svg(H,g,"Pendiente de cobro por mes (facturado menos cobrado)")+'<div class="leyenda"><span><i style="background:'+C.rojo+'"></i>Falta por cobrar</span></div>';
+  }
+  function barrasH(rows, fmtv, color, padR){ // rows:{l,v,t?,c?}
+    var rh=34, H=rows.length*rh+8, pl=W<480?90:120, pr=padR||80, max=Math.max.apply(null,rows.map(function(r){return r.v;}))||1, g="";
+    rows.forEach(function(r,i){ var y=4+i*rh, w=Math.max(2,(W-pl-pr)*r.v/max);
+      g+='<text x="'+(pl-8)+'" y="'+(y+18)+'" text-anchor="end">'+esc(r.l)+'</text><rect x="'+pl+'" y="'+(y+4)+'" width="'+w+'" height="20" rx="2" fill="'+(r.c||color||C.azul)+'"/><text class="v" x="'+(pl+w+6)+'" y="'+(y+19)+'">'+(r.t||fmtv(r.v))+'</text>'; });
+    return svg(H,g,"Gráfico de barras");
+  }
+  function tabla(head, rows){
+    return '<div style="overflow-x:auto"><table><thead><tr>'+head.map(function(h,i){return '<th'+(i?' class="n"':'')+'>'+h+'</th>';}).join("")+'</tr></thead><tbody>'+
+      rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i?' class="n"':'')+'>'+c+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table></div>';
+  }
+
+  // ---------- datos derivados ----------
+  var meses = D.meses||[], ult = meses.filter(function(m){return m.mes===D.periodo_actual;})[0] || meses[meses.length-1];
+  var deudaTot = sum(D.antiguedad||[],function(x){return x.importe;});
+
+  // ---------- bloques ----------
+  var bloques = [
+   { id:"resp", titulo:"¿Cobramos lo que debíamos?", full:true,
+     opciones:{cifra:"Cifra grande", anillo:"Anillo", barra:"Barra"},
+     render:function(op){
+       if(!ult) return vacio("Aún no hay datos de cobros. Carga el fichero de datos.");
+       var p=ult.cobrado/ult.facturado, falta=ult.facturado-ult.cobrado;
+       // 1.º alertas, 2.º nivel final, 3.º se pinta (el color del gráfico y la píldora coinciden siempre)
+       var nivel = p>=D.umbral_cobro?"ok":(p>=D.umbral_cobro-0.05?"warn":"bad");
+       var al=[];
+       if(p<D.umbral_cobro) al.push([nivel,"Cobro por debajo del "+pct(D.umbral_cobro)+"."]);
+       var d90=(D.antiguedad||[]).filter(function(x){return x.tramo==="90+";})[0];
+       if(d90&&d90.importe>0) al.push(["bad","Deuda de más de 90 días: "+fmt(d90.importe)+"."]);
+       var prox=(D.vencimientos||[]).slice(0,3).reduce(function(s,v){return s+v.contratos;},0);
+       if(prox>0) al.push(["warn",prox+" contrato"+(prox>1?"s":"")+" vence"+(prox>1?"n":"")+" en 3 meses."]);
+       if(al.some(function(a){return a[0]==="bad";})) nivel="bad";
+       else if(nivel==="ok"&&al.length) nivel="warn";
+       var txt = {ok:"Bien",warn:"Atención",bad:"Mal"}[nivel], ic={ok:"✓",warn:"!",bad:"✕"}[nivel];
+       var colNivel = {ok:C.verde,warn:C.ocreG,bad:C.rojo}[nivel];  // ≥4,3:1 sobre la pista; pista con borde ≥3:1 sobre la tarjeta
+       var frase = "Cobrado el "+pct(p)+" de lo facturado en "+mes(ult.mes)+" (faltan "+fmt(falta)+"). Deuda vencida total: "+fmt(deudaTot)+".";
+       var vis="";
+       if(op==="anillo"){ var r=48,c=2*Math.PI*r; vis='<svg viewBox="0 0 120 120" style="width:150px" role="img" aria-label="'+pct(p)+' cobrado, estado '+txt+'"><circle cx="60" cy="60" r="'+(r+7.5)+'" fill="none" stroke="'+C.borde+'" stroke-width="1"/><circle cx="60" cy="60" r="'+(r-7.5)+'" fill="none" stroke="'+C.borde+'" stroke-width="1"/><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="'+C.pista+'" stroke-width="14"/><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="'+colNivel+'" stroke-width="14" stroke-dasharray="'+(c*p)+' '+c+'" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" style="font:700 24px Georgia,serif;fill:#1d2430">'+pct(p)+'</text></svg>'; }
+       else if(op==="barra"){ vis='<div style="width:260px;max-width:100%"><div style="height:20px;background:'+C.pista+';border:1px solid '+C.borde+';border-radius:3px;overflow:hidden"><div class="bar" style="display:block;height:18px;width:'+(p*100)+'%;background:'+colNivel+'"></div></div><div class="fecha" style="margin-top:4px">'+fmt(ult.cobrado)+' de '+fmt(ult.facturado)+'</div></div>'; }
+       else { vis='<div class="big">'+pct(p)+'</div>'; }
+       return '<div class="resp">'+vis+'<div class="txt"><p class="frase">'+frase+'</p><span class="estado '+nivel+'"><span aria-hidden="true">'+ic+'</span>'+txt+'</span>'+
+         (al.length?'<ul class="alertas">'+al.map(function(a){return '<li class="'+a[0]+'"><span aria-hidden="true">'+(a[0]==="bad"?"✕":"!")+'</span>'+a[1]+'</li>';}).join("")+'</ul>':'')+'</div></div>';
+     }},
+   { id:"mensual", titulo:"Facturado y cobrado", full:true,
+     opciones:{barras:"Barras agrupadas", lineas:"Líneas", dif:"Lo que falta", tabla:"Tabla"},
+     render:function(op){
+       if(!meses.length) return vacio("Aún no hay datos de cobros.");
+       var rows=meses.map(function(m){return {l:mes(m.mes),a:m.facturado,b:m.cobrado};});
+       if(op==="lineas") return lineas(rows);
+       if(op==="dif") return barrasDif(rows);
+       if(op==="tabla") return tabla(["Mes","Facturado","Cobrado","Cobro"],meses.map(function(m){return [mes(m.mes),fmt(m.facturado),fmt(m.cobrado),pct(m.cobrado/m.facturado)];}));
+       return barrasAgrupadas(rows);
+     }},
+   { id:"antig", titulo:"Deuda por antigüedad",
+     opciones:{apilada:"Barra apilada", barras:"Barras", tabla:"Tabla"},
+     render:function(op){
+       var a=D.antiguedad||[]; if(!deudaTot) return vacio("✓ Sin deuda vencida.");
+       if(op==="tabla") return tabla(["Días de retraso","Importe","%"],a.map(function(x){return [x.tramo,fmt(x.importe),pct(x.importe/deudaTot)];}));
+       if(op==="barras") return barrasH(a.map(function(x,i){return {l:x.tramo+" días",v:x.importe,c:C.t[i]};}),fmt);
+       var x=0,g="";
+       a.forEach(function(t,i){ var w=W*t.importe/deudaTot; g+='<rect x="'+x+'" y="4" width="'+w+'" height="46" fill="'+C.t[i]+'" stroke="'+C.card+'" stroke-width="2"/><text x="'+(x+w/2)+'" y="32" text-anchor="middle" style="fill:'+C.tTxt[i]+';font-weight:600">'+(w>64?fmt(t.importe):"")+'</text>'; x+=w; });
+       // leyenda siempre visible: cada tramo con su importe, aunque el tramo sea estrecho
+       return svg(54,g,"Deuda por antigüedad")+'<div class="leyenda">'+a.map(function(t,i){return '<span><i style="background:'+C.t[i]+'"></i>'+t.tramo+' d · <b style="color:#1d2430">'+fmt(t.importe)+'</b></span>';}).join("")+'</div><p class="fecha" style="margin:8px 0 0">Total vencido: <b style="color:#1d2430">'+fmt(deudaTot)+'</b></p>';
+     }},
+   { id:"deudores", titulo:"Quién debe",
+     opciones:{tabla:"Tabla con barra", barras:"Barras", lista:"Lista"},
+     render:function(op){
+       var d=(D.deudores||[]).slice().sort(function(a,b){return b.importe-a.importe;}); if(!d.length) return vacio("✓ Nadie debe nada.");
+       var max=d[0].importe;
+       if(op==="barras") return barrasH(d.map(function(x){return {l:x.nombre,v:x.importe,c:x.dias>90?C.rojo:x.dias>60?C.ocre:C.azul};}),fmt);
+       if(op==="lista") return '<ul class="lista">'+d.map(function(x){return '<li><span>'+esc(x.nombre)+' <span class="fecha">· '+x.dias+' días</span></span><b>'+fmt(x.importe)+'</b></li>';}).join("")+'</ul>';
+       return tabla(["Inquilino","Días","Importe"],d.map(function(x){return [esc(x.nombre),(x.dias>90?'<span aria-hidden="true">✕ </span>':x.dias>60?'<span aria-hidden="true">! </span>':'')+x.dias,'<span class="bar" style="width:'+(60*x.importe/max)+'px"></span> '+fmt(x.importe)];}));
+     }},
+   { id:"inmuebles", titulo:"Renta por m² y ocupación",
+     opciones:{barras:"Barras ordenadas", puntos:"Puntos", tabla:"Tabla"},
+     render:function(op){
+       var i=(D.inmuebles||[]).slice().sort(function(a,b){return b.renta_m2-a.renta_m2;}); if(!i.length) return vacio("Aún no hay inmuebles cargados.");
+       var f=function(v){return v.toFixed(1).replace(".",",")+" "+M+"/m²";};
+       if(op==="tabla") return tabla(["Inmueble","Renta/m²","Ocupación"],i.map(function(x){return [esc(x.nombre),f(x.renta_m2),pct(x.ocupacion)];}));
+       if(op==="puntos"){
+         var rh=34,H=i.length*rh+30,pl=120,max=Math.max.apply(null,i.map(function(x){return x.renta_m2;}))*1.1,g="",med=sum(i,function(x){return x.renta_m2;})/i.length, mx=pl+(W-pl-20)*med/max;
+         pl=W<480?90:120; var pr=150; mx=pl+(W-pl-pr)*med/max;
+         i.forEach(function(x,k){var y=14+k*rh,cx=pl+(W-pl-pr)*x.renta_m2/max; g+='<line x1="'+pl+'" x2="'+(W-20)+'" y1="'+(y+10)+'" y2="'+(y+10)+'" stroke="#e1dcd1"/><text x="'+(pl-8)+'" y="'+(y+14)+'" text-anchor="end">'+esc(x.nombre)+'</text><circle cx="'+cx+'" cy="'+(y+10)+'" r="7" fill="'+(x.renta_m2<med?C.ocre:C.azul)+'"/><text class="v" x="'+(cx+12)+'" y="'+(y+14)+'">'+f(x.renta_m2)+' · '+pct(x.ocupacion)+' ocup.</text>';});
+         g+='<line x1="'+mx+'" x2="'+mx+'" y1="4" y2="'+(H-14)+'" stroke="#1d2430" stroke-dasharray="4 3"/><text x="'+mx+'" y="'+(H-2)+'" text-anchor="middle">media '+f(med)+'</text>';
+         return svg(H,g,"Renta por metro cuadrado por inmueble");
+       }
+       return barrasH(i.map(function(x){return {l:x.nombre,v:x.renta_m2,t:f(x.renta_m2)+' · '+pct(x.ocupacion)+' ocup.'};}),f,null,150);
+     }},
+   { id:"venc", titulo:"Contratos que vencen",
+     opciones:{barras:"Barras por mes", linea:"Línea temporal", tabla:"Tabla"},
+     render:function(op){
+       var v=D.vencimientos||[]; if(!sum(v,function(x){return x.contratos;})) return vacio("Ningún contrato vence en 12 meses.");
+       if(op==="tabla") return tabla(["Mes","Contratos","Renta mensual"],v.filter(function(x){return x.contratos;}).map(function(x){return [mes(x.mes),x.contratos,fmt(x.renta)];}));
+       if(op==="linea"){
+         var H=110,g='<line x1="10" x2="'+(W-10)+'" y1="50" y2="50" stroke="#8a8f98" stroke-width="2"/>';
+         var dv=Math.max(1,v.length-1); var pv=paso((W-40)/dv,30); v.forEach(function(x,k){var cx=20+(W-40)*k/dv; if(k%pv===0) g+='<text x="'+cx+'" y="100" text-anchor="middle">'+mes(x.mes).slice(0,3)+'</text>'; if(x.contratos) g+='<circle cx="'+cx+'" cy="50" r="'+(6+x.contratos*3)+'" fill="'+(k<3?C.rojo:C.azul)+'"/><text class="v" x="'+cx+'" y="'+(36-x.contratos*2)+'" text-anchor="middle">'+x.contratos+'</text>'; });
+         return svg(H,g,"Línea temporal de vencimientos")+'<div class="leyenda"><span><i style="background:'+C.rojo+'"></i>En 3 meses</span><span><i style="background:'+C.azul+'"></i>Después</span></div>';
+       }
+       var H=170,pl=10,pb=24,pt=14,max=Math.max.apply(null,v.map(function(x){return x.renta;}))||1,bw=(W-pl)/v.length,g="";
+       v.forEach(function(x,k){var h=(H-pt-pb)*x.renta/max; g+='<rect x="'+(pl+k*bw+bw*0.15)+'" y="'+(H-pb-h)+'" width="'+bw*0.7+'" height="'+h+'" fill="'+(k<3?C.rojo:C.azul)+'"/>'+(k%paso(bw,30)===0?'<text x="'+(pl+k*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+mes(x.mes).slice(0,3)+'</text>':'')+(x.renta?'<text x="'+(pl+k*bw+bw/2)+'" y="'+(H-pb-h-4)+'" text-anchor="middle" class="v">'+(x.renta/1000).toFixed(1).replace(".",",")+'</text>':''); });
+       return svg(H,g,"Renta mensual en juego por mes de vencimiento")+'<div class="leyenda"><span><i style="background:'+C.rojo+'"></i>En 3 meses</span><span><i style="background:'+C.azul+'"></i>Después</span><span>Cifras en miles de '+M+'</span></div>';
+     }}
+  ];
+
+  // ---------- montaje ----------
+  var grid=document.getElementById("grid"), pintores=[], tmr;
+  function repintar(){ pintores.forEach(function(f){f();}); }
+  window.addEventListener("resize",function(){ clearTimeout(tmr); tmr=setTimeout(repintar,150); });
+  window.addEventListener("beforeprint",repintar); window.addEventListener("afterprint",repintar);
+  document.getElementById("fecha").textContent="Datos a "+D.actualizado.split("-").reverse().join("/");
+  bloques.forEach(function(b){
+    var s=document.createElement("section"); if(b.full) s.className="full";
+    var keys=Object.keys(b.opciones); var cur=store[b.id]; if(keys.indexOf(cur)<0) cur=keys[0];
+    s.innerHTML='<div class="top"><h2>'+b.titulo+'</h2><select aria-label="Tipo de gráfico de '+esc(b.titulo)+'">'+keys.map(function(k){return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+b.opciones[k]+'</option>';}).join("")+'</select></div><div class="cuerpo"></div>';
+    var cuerpo=s.querySelector(".cuerpo"), sel=s.querySelector("select");
+    function pintar(){ W=Math.max(280,Math.round(cuerpo.clientWidth||560)); cuerpo.innerHTML=b.render(sel.value); }
+    sel.addEventListener("change",function(){ store[b.id]=sel.value; guardar(); pintar(); });
+    grid.appendChild(s); pintar(); pintores.push(pintar);
+  });
+})();
+</script>
+</body>
+</html>
